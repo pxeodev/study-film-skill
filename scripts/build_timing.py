@@ -62,4 +62,4 @@ for i, (s, d, l) in enumerate(zip(scenes, durs, spoken), 1):
     wps = len(l.split()) / d
     flags = [m for hit, m in [(wps > a.max_wps, "FAST"), (wps < a.min_wps, "SLOW"), (d > a.max_scene, "LONG: split it")] if hit]
     print(f"n{i:02d}  {s['voice'] / 1000:6.1f}s  {d:6.2f}s  {wps:5.2f}  {'  '.join(flags)}")
-print(f"total {total / 1000:.1f}s, {round(total / 1000 * a.fps)} frames at {a.fps} fps")
+print(f"total {total / 1000:.1f}s, {int(total / 1000 * a.fps + 0.5)} frames at {a.fps} fps")

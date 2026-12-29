@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "${1:-.}"
 audio=${2:-narration.m4a} out=${3:-film.mp4}
-read -r want fps < <(python3 -c "import json;t=json.load(open('timing.json'));print(round(t['total']/1000*t['fps']),t['fps'])")
+read -r want fps < <(python3 -c "import json;t=json.load(open('timing.json'));print(int(t['total']/1000*t['fps']+0.5),t['fps'])")
 have=$(find seq -name 'f[0-9]*.png' | wc -l | tr -d ' ')
 if [ "$have" -ne "$want" ]; then
   echo "Refusing to join: seq/ has $have frames, timing.json expects $want. Run the capture again." >&2
