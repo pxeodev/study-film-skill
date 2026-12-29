@@ -158,7 +158,7 @@ $SKILL/scripts/capture.mjs .                   # every frame into seq/
 $SKILL/scripts/mux.sh . mix.m4a film.mp4       # or narration.m4a without music
 ```
 
-`mux.sh` refuses to run if frames are missing, or if the film changed after the capture. Capture again after every edit. Do not run two captures into the same folder.
+After every change to a clip or a line, run `build_timing.py`, `mix_bed.sh` if you use music, and the full capture again, in that order. After a change to the picture only, capture again. `mux.sh` refuses missing frames, frames older than the film's code, and audio that does not match the timing. It does not notice a changed image file. Do not run two captures into the same folder.
 
 Play the MP4 from start to finish before you deliver it.
 

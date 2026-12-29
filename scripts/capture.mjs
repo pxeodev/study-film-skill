@@ -28,7 +28,8 @@ const pad = n => String(n).padStart(6, '0');
 let jobs, dir;
 if (o.at || o.spot) {
   dir = join(film, 'spot');
-  const times = o.at ? o.at.split(',').map(Number) : timing.scenes.map(s => Math.round(s.start + (s.end - s.start) * 0.85));
+  const times = o.at ? o.at.split(',').map(v => Math.round(Number(v))) : timing.scenes.map(s => Math.round(s.start + (s.end - s.start) * 0.85));
+  if (times.some(t => !(t >= 0 && t <= timing.total))) throw new Error(`--at takes milliseconds from 0 to ${timing.total}, for example 1200,8000.`);
   jobs = times.map(t => [t, `t${pad(t)}.png`]);
 } else {
   dir = join(film, 'seq');
@@ -89,5 +90,8 @@ async function worker(queue) {
   }
 }
 const began = Date.now(), count = jobs.length, n = Math.max(1, Math.min(Number(o.workers) || 1, count));
-await Promise.all(Array.from({ length: n }, () => worker(jobs)));
+// If one browser fails, stop the others and let each close its Chrome before reporting the error.
+const results = await Promise.allSettled(Array.from({ length: n }, () => worker(jobs).catch(e => { jobs.length = 0; throw e; })));
+const failed = results.find(r => r.status === 'rejected');
+if (failed) { console.error(`Capture failed: ${failed.reason.message}`); process.exit(1); }
 console.log(`${count} frames in ${((Date.now() - began) / 1000).toFixed(0)}s: ${dir}`);

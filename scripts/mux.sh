@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Join seq/ and the audio into an MP4. Refuses missing frames and frames older than the film.
+# Join seq/ and the audio into an MP4. Refuses missing or outdated frames and outdated audio.
 #   mux.sh [film_dir=.] [audio=narration.m4a] [out=film.mp4]
 set -euo pipefail
 cd "${1:-.}"
@@ -10,11 +10,21 @@ if [ "$have" -ne "$want" ]; then
   echo "Refusing to join: seq/ has $have frames, timing.json expects $want. Run the capture again." >&2
   exit 1
 fi
-changed=$(find . -maxdepth 1 \( -name '*.html' -o -name '*.js' -o -name 'timing.json' \) -newer seq/f000000.png)
+changed=$(find . \( -path ./seq -o -path ./spot \) -prune -o \( -path ./index.html -o -path ./timing.json -o -name '*.js' -o -name '*.css' \) -newer seq/f000000.png -print)
 if [ -n "$changed" ]; then
   echo "Refusing to join: changed after the capture: $changed. Run the capture again." >&2
   exit 1
 fi
+if [ timing.json -nt "$audio" ]; then
+  echo "Refusing to join: $audio is older than timing.json. Build the timing or the mix again." >&2
+  exit 1
+fi
+python3 - "$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$audio")" <<'PY'
+import json, sys
+have, want = float(sys.argv[1]), json.load(open("timing.json"))["total"] / 1000
+if abs(have - want) > 0.3:
+    sys.exit(f"Refusing to join: the audio lasts {have:.1f}s, timing.json expects {want:.1f}s.")
+PY
 # Main profile, bt709 tags and 48 kHz stereo play in every player we tried. The defaults did not.
 ffmpeg -v error -y -framerate "$fps" -i seq/f%06d.png -i "$audio" -map 0:v -map 1:a \
   -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" \
