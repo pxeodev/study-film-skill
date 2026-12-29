@@ -1,0 +1,6 @@
+Automatic retries make a test suite less trustworthy, not more.
+That sounds wrong. The build is green again, so what did we lose?
+We ran every test fifty times with retries off. Twelve passed only sometimes, and three of those were hiding a real bug.
+Hidden failures went from two a week to twelve. The retry report shows only the last attempt, so nobody saw them.
+Reporting them is not free. It adds nine minutes to every build.
+We only tried this on one suite. Whether it holds when the tests talk to real services, we don't know yet.

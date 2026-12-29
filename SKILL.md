@@ -1,274 +1,197 @@
-# Study Film Generator
+---
+name: study-film
+description: Turn a coding session, experiment or research result into a short narrated video in which every claim has a source. Produces a claims ledger, a script, an HTML film rendered frame by frame, captions and an MP4, in 16:9 or 9:16. Use when the user says "make a study", "make a film", "create a video from this session", "study film", "/study" or "/film".
+---
 
-Turn Claude Code sessions into narrated video content for YouTube, social media, or internal documentation.
+# Study film
 
-Use this skill when the user says "make a study", "generate a film", "create a video from this session", "/study", or "/film".
+A study film makes one argument and shows the proof. The work happens in this order:
 
-## What This Skill Does
+1. **Argument**: find the claim and the reason to doubt it.
+2. **Ledger**: give every claim a source.
+3. **Script**: write what is said and what is shown.
+4. **Voice**: record it. The recording sets the timing.
+5. **Picture**: build scenes on that timing.
+6. **Review**: check against the sources, then against itself, then with fresh eyes.
+7. **Export**: render every frame, then join picture and sound.
 
-Turns a Claude Code session into a publishable video:
+Steps 1, 2 and 6 decide whether the film is worth making. Do not write scenes before the ledger exists.
 
-1. **Extract** the narrative arc from the session (task → corrections → discoveries → ship)
-2. **Generate** a self-contained HTML film with terminal animations, timed scenes, and sound
-3. **Narrate** with AI voice ([ElevenLabs](https://try.elevenlabs.io/ots0dbiulx3y) recommended for natural delivery)
-4. **Record** at 1080p via Playwright (headless, no manual screen capture)
-5. **Export** as MP4 with narration muxed in — ready to upload to YouTube
+`references/production-checklist.md` is the same process as a checklist. Use it before you call a film finished.
 
-The HTML film works standalone in any browser (with keyboard navigation and sound), AND exports cleanly to video via the `?autoplay` recording mode.
+## Setup
 
-## Step-by-Step Process
+Needs `ffmpeg`, Python 3.9+, Node 22+ and Chrome or Chromium. There are no packages to install. The template loads its fonts from Google Fonts, so rendering needs an internet connection.
 
-### 1. Extract the narrative arc
-
-Read the conversation history from the current session. Identify:
-- **The task**: what was the user trying to do?
-- **Corrections**: where did the AI get it wrong and the user corrected it? (These are the most important moments — they create tension)
-- **Discoveries**: unexpected findings, scans, data that appeared
-- **The ship**: what was committed/pushed/deployed at the end?
-
-Structure into acts: SETUP → INCIDENT → CORRECTIONS → RECOVERY → SHIP
-
-### 2. Build the scene config
-
-Each scene needs:
-```javascript
-{
-  // Visual: either a title card OR a terminal block (never both)
-  title: 'tc_id',           // title card element id
-  // OR
-  term: 'term_id',          // terminal element id
-  tb: 'tb_id',              // terminal body id
-  lines: ['...'],           // terminal lines (HTML strings)
-
-  // Timing
-  dur: 3500,                // scene duration in ms (2500-7000 range)
-
-  // Narration
-  label: 'CORRECTION 1',   // small label above narration
-  narr: 'Text with <span class="hi">highlights</span>',
-
-  // Sound (optional)
-  sound: 'caution',         // caution | notification | celebration
-}
-```
-
-### 3. Terminal line formatting
-
-```html
-<!-- Prompt (customize the prompt name for your project) -->
-<span class="t-prompt">project</span> <span class="t-path">~/path</span> <span class="t-caret">❯</span> <span class="t-cmd">command</span>
-
-<!-- Tool calls (Claude Code internal) -->
-<span class="t-tool">  ⏵ Read</span> <span class="t-cmd">path/to/file</span>
-<span class="t-tool">  ⏵ Edit</span> <span class="t-cmd">path/to/file</span>
-<span class="t-tool">  ⏵ Bash</span> <span class="t-cmd">git status</span>
-
-<!-- Output -->
-<span class="t-out">  output text</span>
-<span class="t-ok">  ✓ success</span>
-<span class="t-red">  ✗ error</span>
-<span class="t-warn">  ⚠ warning</span>
-<span class="t-dim">  // comment</span>
-<span class="t-comment">  # user message</span>
-
-<!-- Redacted values -->
-<span class="t-leaked">https://████████████/api/endpoint</span>
-
-<!-- Strikethrough for corrections -->
-<span class="t-red" style="text-decoration:line-through">old value</span> <span class="t-dim">→</span> <span class="t-ok">new value</span>
-```
-
-### 4. Color tokens
-
-The film uses two palettes: a warm frame and a cold terminal interior.
-
-**Frame (warm, editorial):**
-```css
---bg:         #262626   /* neutral gray */
---text:       #F9FAFB   /* near-white */
---text-sec:   #9CA3AF   /* secondary prose */
---text-muted: #6B7280   /* labels */
---border:     #404040   /* separator */
---accent:     #D4A843   /* gold — highlights */
---red:        #E84749   /* corrections, errors */
-```
-
-**Terminal blocks (cold, precise):**
-```css
---term-bg:    #0C0C0E   /* darkest surface */
---term-border:#1E1E22   /* hard cut */
---prompt:     #22D3EE   /* cyan — prompt name */
---path:       #60A5FA   /* blue — directory */
---caret:      #FACC15   /* yellow — ❯ */
---tool:       #A78BFA   /* purple — tool calls */
---ok:         #5CB87A   /* green — success */
---red:        #E84749   /* red — errors */
---warn:       #D4A843   /* gold — warnings */
---out:        #6B7280   /* gray — output */
---dim:        #333333   /* dark — comments */
-```
-
-**Fonts:**
-- Frame: DM Sans (titles, narration) + Space Mono (labels, counters)
-- Terminal blocks: Space Mono only
-- Google Fonts URL: `DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700`
-
-### 5. Sound mapping
-
-Using SND library kit01 (sine), loaded via CDN:
-```html
-<script src="https://cdn.jsdelivr.net/gh/snd-lib/snd-lib@v1.2.4/dist/browser/snd.js?kit=01"></script>
-```
-
-| Event | Sound | Volume |
-|-------|-------|--------|
-| Scene transition | TRANSITION_UP | 0.35 |
-| Terminal line appear | TYPE | 0.25 |
-| Text line reveal | TAP | 0.2 |
-| User correction quote | CAUTION | 0.45 |
-| Discovery / scope change | NOTIFICATION | 1.0 |
-| Final ship | CELEBRATION | 1.0 |
-
-### 6. Generate the HTML
-
-Use the template at `references/template.html` as the base. Replace:
-- Title card text (study number, title, subtitle)
-- All scene HTML (title cards and terminal blocks)
-- The `scenes` array in the script
-- Any session-specific data (repo names, branch names, commit hashes)
-
-### 7. Output location
-
-Write the HTML file wherever the user specifies, or default to the current working directory.
-
-### 8. Privacy rules
-
-- NEVER include actual env values, API keys, endpoints, or secrets
-- Redact with `████████████` blocks
-- Service IDs can be truncated: `srv-abc123...`
-- Commit hashes are fine (public in git history)
-- Branch names are fine (public on GitHub)
-- Check with user if uncertain about any value
-
-## Narration Style
-
-- Short. One sentence per scene.
-- Highlight key phrases with `<span class="hi">gold</span>` or `<span class="red">red</span>`
-- User corrections are the hooks — quote them exactly as typed (typos included)
-- Labels: PROMPT, CORRECTION 1-N, DISCOVERY, SHIPPED, REFRAME, etc.
-- No philosophy in narration. Just what happened.
-- Closing is always dry: "Four corrections. One session. It shipped."
-
-## YouTube Recording Mode
-
-When exporting a study film as a video for YouTube or social media, add `?autoplay` to the URL. This enables recording mode:
-
-### 1. Hide interactive UI
-
-Add this CSS to your template — these elements are for browser interaction, not video:
-
-```css
-html.autoplay .start { display: none !important; }
-html.autoplay .audio-toggle { display: none !important; }
-html.autoplay .rec-badge { display: none !important; }
-html.autoplay .counter { display: none !important; }
-```
-
-### 2. Auto-start detection
-
-Add this at the very top of `<body>`, BEFORE the start screen div:
-```html
-<script>if(location.search.includes('autoplay'))document.documentElement.classList.add('autoplay')</script>
-```
-
-And at the bottom of your script, after `startFilm()`:
-```javascript
-if (window.location.search.includes('autoplay')) {
-  document.getElementById('startScreen').style.display = 'none';
-  setTimeout(function() { running = true; nextScene(); }, 500);
-}
-```
-
-### 3. Text sizing for 1080p video
-
-YouTube videos are viewed at various sizes. Minimum readable sizes for 1920x1080:
+Copy `template/` to a new folder for each film. Keep it somewhere durable, not in a temporary directory. The template is a complete example film with invented figures. Replace all of its content.
 
 ```
-Terminals:       width: 85vw; max-width: 1400px
-Terminal body:   font-size: clamp(16px, 1.6vw, 24px)
-Terminal title:  font-size: clamp(12px, 1.1vw, 15px)
-Narration strip: font-size: clamp(18px, 2vw, 28px)
-Badges:          font-size: clamp(14px, 1.4vw, 18px)
-Labels:          font-size: clamp(14px, 1.4vw, 18px)
+my-film/
+  ledger.md        every claim and its source
+  narration.txt    what the voice says, one line per scene
+  captions.txt     what the viewer reads, one line per scene
+  index.html       the scenes
+  clips/           n01.wav, n02.wav, ... one per line
 ```
 
-### 4. Record with Playwright
+In the commands below, `$SKILL` is the folder that holds this file.
+
+## 1. Find the argument
+
+Write these five lines before anything else:
+
+- **Claim**: what do you assert that a reasonable person could dispute?
+- **Doubt**: why would a smart viewer not believe it?
+- **Evidence**: what settles it?
+- **Cost**: what does this position give up? Every real method gives something up.
+- **Open question**: what does this still not answer?
+
+If you cannot fill in the doubt, there is no film yet. A finding that nobody would dispute is a status update.
+
+When the source is a coding session, read the conversation and look for the moments where the user corrected the AI. Those corrections are the doubt. Quote them exactly as typed, if the user agrees to show them.
+
+## 2. Build the ledger
+
+Write one row in `ledger.md` for each claim the film will make.
+
+- A source is a `file:line`, a query, a dataset, or a commit. A script, a handoff note or an earlier film is not a source. It only shows where somebody wrote the claim down.
+- **Reasons need sources too.** Numbers get checked because they look checkable. Reasons feel obvious and get invented. Search the script for "because", "so", "by design" and "that is why". For each one, read the code or the study that proves it from start to finish.
+- **Recompute every number that carries the argument** with separate code, not by running the first script again.
+- **Write down the scope.** A result for one configuration, one product or one date range must say so on screen.
+- **Refresh live figures** each time the script changes. Old drafts and old recordings are snapshots.
+- If two sources disagree, find out why. Do not pick the one that suits the story.
+
+A claim without a source is cut, or it becomes the open question. Do not soften it and keep it.
+
+## 3. Write the script
+
+Write two files with one line per scene:
+
+- `narration.txt` is for the voice. Numbers are words, and difficult names are spelled so the voice says them correctly.
+- `captions.txt` is for the eye. Numbers are figures, and names have their real spelling.
+
+Never let spoken spelling reach the screen, the captions or the ledger.
+
+**Every scene carries part of the argument.** Read each line aloud and ask "so what?" If the answer is "it just happened", attach the line to a claim or cut it.
+
+- Open with the claim or its consequence. Do not open with background.
+- Vary the rhythm. A script made only of fragments sounds like a machine imitating brevity.
+- Say a number once, in the scene that argues with it.
+- After three or four scenes of data, give the viewer a turn or a pause.
+- Interpretation is required and needs a source like any other claim. Prediction is not allowed.
+- End on what is still unknown. Do not end on a tally or a slogan.
+
+**Write for two viewers.** The voice carries the story for somebody who does not know the field. The screen carries the proof for somebody who does. Put a plain verdict next to a technical figure, for example `n=11, too few to trust`. Do not add a glossary scene. If a term needs one, rewrite the line.
+
+**Admit what the method found, not what the operator broke.** A null result, a prediction that turned out wrong, or a finding that failed on new data makes viewers trust the method. A broken pipeline or a wrong setting only makes them doubt your other results. Fix that, add a check, and if the hazard is useful to others, show the hazard and the check. One admission per film is enough.
+
+Get the user's approval of the wording before you spend money on voice or video.
+
+## 4. Record the voice
+
+Any text-to-speech service works. [ElevenLabs](https://try.elevenlabs.io/ots0dbiulx3y) gives the most natural results for this format. Use a free voice for drafts. Do not trust its timing: two voices read the same line at different speeds.
+
+1. Audition two or three voices on your real lines, not on the service's sample text.
+2. Generate the whole script as **one continuous take**. Line-by-line generation resets the delivery at every line.
+3. Split the take at its pauses, then transcribe every clip with any speech-to-text tool and compare it with its line. Voices skip words and misread numbers.
+4. Build the timing. This also writes the caption files and reports lines that are too fast, too slow or too long.
 
 ```bash
-node -e "
-const { chromium } = require('playwright');
-(async () => {
-  const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({
-    viewport: { width: 1920, height: 1080 },
-    recordVideo: { dir: './video/', size: { width: 1920, height: 1080 } }
-  });
-  const page = await context.newPage();
-  await page.goto('file:///path/to/film/index.html?autoplay');
-  await page.waitForTimeout(DURATION_MS + 5000);
-  await context.close();
-  await browser.close();
-})();
-"
+$SKILL/scripts/split_take.py take.mp3 narration.txt clips
+$SKILL/scripts/build_timing.py .
 ```
 
-### 5. Add narration audio
+If a line fails the report, change the line first and the voice settings second. Measure the length after any change of speed. On some expressive models, a higher speed setting adds pauses and makes the take longer.
 
-Use any TTS service to generate narration from your script. [ElevenLabs](https://try.elevenlabs.io/ots0dbiulx3y) produces the most natural results for this style of content.
+The limits in the report are starting points. When you have a film whose pace you like, measure it and use its numbers.
 
-Mux video + audio with ffmpeg:
+**Music** is optional. Keep it quiet and without sound effects on every reveal:
+
 ```bash
-# Trim 1s black frame from autoplay startup, add narration
-ffmpeg -y -ss 1 -i video/recording.webm -i narration.mp3 \
-  -c:v libx264 -crf 16 -preset slow -c:a aac -b:a 192k \
-  -map 0:v -map 1:a -shortest output.mp4
+$SKILL/scripts/mix_bed.sh narration.m4a bed.mp3 mix.m4a
 ```
 
-### 6. Narration sync tips
+Use music that you have the right to publish.
 
-- Estimate scene durations from word count (~2.8 words/sec)
-- Verify with `ffmpeg -af silencedetect` on the narration audio
-- Manual spot-check: extract 3s clips at estimated transitions
-- Total scene durations should match narration ±5 seconds
-- If narration strip text duplicates what's on screen, clear it
+## 5. Build the picture
 
-### 7. Thumbnail
+Edit the `SCENES` array in `index.html`. The comment above it explains the fields. Scene lengths come from `timing.js`, so never type a duration.
 
-Render at YouTube spec (1280x720) with Playwright:
+`render(t)` draws the film at any millisecond and depends on nothing else. Keep it that way: no CSS transitions, no timers, no `Date.now()`, no `Math.random()`. This is what makes the export exact.
+
+**One focal point at a time.** A viewer is not studying a page. Each element arrives when it matters and leaves when the next one arrives. Use `out` and `slot` for this. A terminal, a list or a chart may build up line by line, because it is one element.
+
+- One idea per scene. If a line takes more than two seconds to read, split it.
+- If the scene already shows the words, set `caption: false`.
+- Show the baseline first, let it sit, then show the result.
+- A script writes chart data from the source file. Do not type a series by hand.
+- Colour carries meaning: one accent, plus failure, warning and success. Set them in `:root`.
+- Nothing smaller than 24px on the 1920x1080 stage.
+
+**Review it in a browser.** Open `index.html`. Space plays and pauses with sound, and the arrow keys jump between scenes. Then check one frame per scene:
+
 ```bash
-node -e "
-const { chromium } = require('playwright');
-(async () => {
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  await page.goto('file:///path/to/thumbnail.html');
-  await page.waitForTimeout(1000);
-  await page.screenshot({ path: 'thumbnail.png' });
-  await browser.close();
-})();
-"
+$SKILL/scripts/capture.mjs . --spot
+$SKILL/scripts/capture.mjs . --at 1200,8000    # exact milliseconds
 ```
 
-## Keyboard Controls
+Look at every image in `spot/` yourself before you show the film to anybody. Clipped labels and overflowing text are cheap to fix here.
 
-| Key | Action |
-|-----|--------|
-| Space | Start / pause / resume |
-| Arrow Right / Page Down | Next scene (pauses auto) |
-| Arrow Left / Page Up | Previous scene |
+## 6. Review
 
-## Installation
+Do these in order. The first one finds the expensive errors.
 
-1. Copy this directory to `~/.claude/skills/study-film/`
-2. The skill triggers on "make a study", "/study", "/film"
-3. Output is a single HTML file — open in any browser
+**Against the sources.** Open every source in the ledger again and compare it with the finished film. Do not work from memory or from the ledger text. A film can agree with itself completely and still be wrong.
+
+**Against itself.**
+- Numbers, dates, names and rules are the same in every scene.
+- No scene argues against the claim. Watch the strongest scene most closely, because nobody wants to cut it.
+- A sentence about one part of a product is not phrased as a fact about the whole product.
+- The title and thumbnail sell the main argument, not a side detail.
+
+**With fresh eyes.** Give the film to a person or an agent who has not seen the work. Ask what it claims, what they doubt and where they got lost. Fix readability with framing, size and pace. If a note would remove part of the argument, ask the author first.
+
+## 7. Export
+
+```bash
+$SKILL/scripts/capture.mjs .                   # every frame into seq/
+$SKILL/scripts/mux.sh . mix.m4a film.mp4       # or narration.m4a without music
+```
+
+After every change to a clip or a line, run `build_timing.py`, `mix_bed.sh` if you use music, and the full capture again, in that order. After a change to the picture only, capture again. `mux.sh` refuses missing frames, frames older than the film's code, and audio that does not match the timing. It does not notice a changed image file. Do not run two captures into the same folder.
+
+Play the MP4 from start to finish before you deliver it.
+
+**Pack**
+- `film.mp4`, `captions.srt` and `captions.vtt`
+- A thumbnail at 1280x720 with one contrast and few words. Check it at 320x180.
+- A short title, a description written for a person, and 5 to 8 tags
+
+Do not upload or post anything unless the user asks for it.
+
+## Vertical films (9:16)
+
+A short is a different cut, not a cropped film. Aim for 30 to 45 seconds, and stay under 60.
+
+- **Start with the verdict**, in the first two seconds. Then explain it.
+- Give it its own folder and its own shorter script.
+- Stack columns instead of shrinking them, and leave room for labels at the edges.
+- Keep everything that matters in the **top 63%** and away from the right edge. The platform covers the rest with its own buttons and text. The template already does this.
+- Make a separate 1080x1920 cover with the headline in the upper third.
+
+Open `index.html?vertical` to review it, and add `--vertical` to `capture.mjs`.
+
+## Privacy
+
+A film is a publication. People pause it and read every line. Before export, check each frame, the captions and the upload text for:
+
+- Keys, tokens, environment values, private URLs, internal hostnames and account IDs
+- Names, emails, messages or data of customers and colleagues
+- Home folder paths, usernames, browser tabs and notifications
+- Unreleased features, internal thresholds, prompts, prices and strategy rules
+- Names of vendors or partners that are not public
+- Branch names, commit hashes and file paths from a **private** repository
+
+Rebuild a terminal as text instead of recording a real screen. Redact with a solid block, not a blur. If you are not sure about an item, leave it out and ask the user.
+
+`ledger.md` often contains private paths. Do not publish it with the film.

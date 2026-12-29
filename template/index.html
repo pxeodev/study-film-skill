@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study film: replace this title</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;700&display=block" rel="stylesheet">
+<style>
+  /* Rebrand here. Nothing below this block hard-codes a colour. */
+  :root {
+    --accent: #D4574A; --failure: #EF4444; --warning: #D4A843; --success: #4ADE80;
+    --muted: #999999; --text: #E0E0E0;
+    --surface-0: #0A0A0A; --surface-1: #141414; --surface-2: #1E1E22;
+    --sans: 'DM Sans', system-ui, sans-serif; --mono: 'Geist Mono', ui-monospace, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--surface-0); }
+  /* The stage is a fixed pixel size. Review mode scales it to the window; capture does not. */
+  #stage {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden;
+    transform-origin: 0 0; background: var(--surface-0); color: var(--text); font-family: var(--sans);
+  }
+  .scene { position: absolute; left: 160px; right: 160px; top: 90px; height: 740px;
+    display: flex; flex-direction: column; justify-content: center; opacity: 0; }
+  .slot { display: grid; }
+  .row { grid-area: 1 / 1; opacity: 0; }
+
+  .kicker { font: 500 28px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 28px; }
+  .big { font-size: 96px; font-weight: 700; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
+  .sub { font-size: 44px; line-height: 1.35; color: var(--muted); margin-top: 28px; }
+  .hero { font: 700 220px/1.1 var(--mono); }
+
+  .panel { background: var(--surface-1); border-radius: 10px; overflow: hidden; }
+  .bar { background: var(--surface-2); padding: 18px 24px; font: 400 24px var(--mono); color: var(--muted); }
+  .panel .body { padding: 32px 36px; font: 400 32px/1.8 var(--mono); }
+  .panel .row { white-space: pre-wrap; }
+
+  .c-accent { color: var(--accent); } .c-fail { color: var(--failure); } .c-warn { color: var(--warning); }
+  .c-ok { color: var(--success); } .c-muted { color: var(--muted); }
+
+  svg text { font: 400 26px var(--mono); fill: var(--muted); }
+  #caption { position: absolute; left: 160px; right: 160px; top: 870px; text-align: center;
+    font-size: 42px; font-weight: 500; line-height: 1.35; text-wrap: balance; opacity: 0; }
+
+  /* 9:16. Everything that matters stays in the top 63%: the platform covers the rest. */
+  .vertical #stage { width: 1080px; height: 1920px; }
+  .vertical .scene { left: 70px; right: 120px; top: 130px; height: 800px; }
+  .vertical #caption { left: 70px; right: 120px; top: 970px; text-align: left; font-size: 48px; }
+  .vertical .big { font-size: 88px; } .vertical .hero { font-size: 190px; }
+  .vertical .panel .body { padding: 28px; font-size: 34px; line-height: 1.6; }
+  .vertical svg text { font-size: 32px; }
+
+  #hud { position: fixed; right: 16px; bottom: 12px; font: 13px var(--mono); color: var(--muted); }
+  .capture #hud { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="hud"></div>
+
+<!-- Written by scripts/build_timing.py. Without it the film opens with draft timing and no captions. -->
+<script src="timing.js"></script>
+<script>
+/* ── YOUR FILM ─────────────────────────────────────────────────────────────
+   One scene per narration line, in the same order.
+   A row fades in at `at` and, if `out` is set, fades out at `out`. Both are
+   fractions of the scene (0 to 1), so a new voice take never breaks them.
+   Rows that share a `slot` occupy the same place, so one replaces the other.
+   `type: true` types plain `text` like a terminal.
+   `caption: false` hides the caption when the scene already shows those words.
+   `draw(el, p)` is for charts: p runs from 0 to 1 across the scene.
+   Every figure in this example is invented. */
+const SCENES = [
+  { caption: false, rows: [
+      { at: 0, cls: 'kicker', html: 'Claim' },
+      { at: 0.1, cls: 'big', html: 'Automatic retries make a test suite <span class="c-fail">less</span> trustworthy' },
+      { at: 0.5, cls: 'sub', html: 'Example film. All figures are invented.' } ] },
+  { caption: false, rows: [
+      { at: 0, cls: 'kicker', html: 'Doubt' },
+      { at: 0.05, out: 0.5, slot: 'a', cls: 'big', html: 'The build is green again' },
+      { at: 0.55, slot: 'a', cls: 'big', html: 'So what did we lose?' } ] },
+  { panel: 'example-project', rows: [
+      { at: 0.02, type: true, cls: '', text: '$ run-tests --retries 0 --repeat 50' },
+      { at: 0.4, cls: 'c-ok', html: '188 tests   always pass' },
+      { at: 0.55, cls: 'c-warn', html: ' 12 tests   pass sometimes' },
+      { at: 0.7, cls: 'c-fail', html: '  3 of those 12 hide a real bug' } ] },
+  { rows: [ { at: 0, cls: 'kicker', html: 'Evidence: hidden failures per week' } ], draw: drawChart },
+  { rows: [
+      { at: 0, cls: 'kicker', html: 'Cost' },
+      { at: 0.1, cls: 'hero c-warn', html: '+9 min' },
+      { at: 0.4, cls: 'sub', html: 'per build, to rerun and report each unstable test' } ] },
+  { rows: [
+      { at: 0, cls: 'kicker', html: 'Open question' },
+      { at: 0.1, cls: 'big', html: 'Does this hold for a suite that talks to real services?' } ] },
+];
+
+/* In a real film, a script writes this series from the source file. Never type it by hand. */
+const SERIES = [2, 3, 3, 5, 6, 8, 9, 12];
+function drawChart(el, p) {
+  const W = 1000, H = 520, x = i => 70 + i * (W - 140) / (SERIES.length - 1), y = v => H - 60 - v * (H - 130) / 12;
+  const upto = ease(p / 0.6) * (SERIES.length - 1), n = Math.floor(upto), f = upto - n;
+  const pts = SERIES.slice(0, n + 1).map((v, i) => [x(i), y(v)]);
+  if (f > 0) pts.push([x(n + f), y(SERIES[n] + (SERIES[n + 1] - SERIES[n]) * f)]);
+  const [ex, ey] = pts[pts.length - 1];
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:600px">
+    <line x1="70" x2="${W - 70}" y1="${H - 60}" y2="${H - 60}" stroke="var(--surface-2)" stroke-width="3"/>
+    <polyline points="${pts.map(q => q.map(v => v.toFixed(1)).join()).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="11" fill="var(--accent)"/>
+    <text x="70" y="${H - 16}">week 1</text><text x="${W - 70}" y="${H - 16}" text-anchor="end">week 8</text>
+    <text x="70" y="${y(SERIES[0]) - 26}">${SERIES[0]}</text>
+    <text x="${ex.toFixed(1)}" y="${(ey - 26).toFixed(1)}" text-anchor="end" opacity="${fade(p, 0.62, 0.08)}">${SERIES[SERIES.length - 1]}</text></svg>`;
+}
+/* ── END OF YOUR FILM ──────────────────────────────────────────────────── */
+
+const Q = new URLSearchParams(location.search), CAPTURE = Q.has('capture'), root = document.documentElement;
+root.classList.toggle('vertical', Q.has('vertical'));
+root.classList.toggle('capture', CAPTURE);
+const T = window.TIMING || { draft: true, total: SCENES.length * 5000,
+  scenes: SCENES.map((_, i) => ({ start: i * 5000, end: (i + 1) * 5000, caption: '' })) };
+const stage = document.getElementById('stage'), hud = document.getElementById('hud');
+function clamp(v) { return Math.max(0, Math.min(1, v)); }
+function ease(v) { return 1 - Math.pow(1 - clamp(v), 3); }
+function fade(v, from, len) { return ease((v - from) / len); }
+
+const FADE = 350, KEY = 45; // ms per fade, ms per typed character
+SCENES.forEach(s => {
+  s.el = Object.assign(document.createElement('div'), { className: 'scene' });
+  let host = s.el;
+  if (s.panel) {
+    s.el.innerHTML = '<div class="panel"><div class="bar"></div><div class="body"></div></div>';
+    s.el.querySelector('.bar').textContent = s.panel;
+    host = s.el.querySelector('.body');
+  }
+  const slots = {};
+  s.rows.forEach((r, i) => {
+    const key = r.slot || 'row' + i;
+    if (!slots[key]) host.appendChild(slots[key] = Object.assign(document.createElement('div'), { className: 'slot' }));
+    r.el = Object.assign(document.createElement('div'), { className: 'row ' + (r.cls || '') });
+    if (r.type) r.el.textContent = r.text; else r.el.innerHTML = r.html;
+    slots[key].appendChild(r.el);
+  });
+  if (s.draw) s.el.appendChild(s.canvas = document.createElement('div'));
+  stage.appendChild(s.el);
+});
+const caption = Object.assign(document.createElement('div'), { id: 'caption' });
+stage.appendChild(caption);
+
+/* Pure function of absolute milliseconds. No clock, no CSS transition, no timer,
+   no Math.random(), so frame N is identical on every render. */
+function render(t) {
+  let n = T.scenes.findIndex(s => t < s.end);
+  if (n < 0) n = T.scenes.length - 1;
+  const { start, end } = T.scenes[n], local = t - start, len = end - start;
+  SCENES.forEach((s, i) => { s.el.style.opacity = i === n ? 1 : 0; });
+  const s = SCENES[n];
+  s.rows.forEach(r => {
+    const since = local - r.at * len;
+    if (r.type) {
+      const k = Math.max(0, Math.floor(since / KEY));
+      r.el.textContent = r.text.slice(0, k) + (k < r.text.length ? '▌' : '');
+    }
+    const shown = r.type ? (since >= 0 ? 1 : 0) : ease(since / FADE);
+    r.el.style.opacity = shown * (r.out == null ? 1 : 1 - ease((local - r.out * len) / FADE));
+  });
+  if (s.draw) s.draw(s.canvas, clamp(local / len));
+  caption.textContent = s.caption === false ? '' : T.scenes[n].caption || '';
+  caption.style.opacity = ease((local - 100) / FADE);
+  return n;
+}
+
+if (T.scenes.length !== SCENES.length)
+  document.body.dataset.error = `timing.js has ${T.scenes.length} scenes, the film has ${SCENES.length}`;
+
+/* Review mode: Space plays or pauses, arrows jump between scenes. The audio is the clock. */
+if (document.body.dataset.error) hud.textContent = document.body.dataset.error;
+else if (!CAPTURE) {
+  const fit = () => {
+    const k = Math.min(innerWidth / stage.offsetWidth, innerHeight / stage.offsetHeight);
+    stage.style.transform = `translate(${(innerWidth - stage.offsetWidth * k) / 2}px, ${(innerHeight - stage.offsetHeight * k) / 2}px) scale(${k})`;
+  };
+  addEventListener('resize', fit); fit();
+  const audio = new Audio('narration.m4a');
+  let hasAudio = false, t = 0, playing = false, last = 0;
+  audio.addEventListener('canplay', () => { hasAudio = true; });
+  const sceneAt = () => { const n = T.scenes.findIndex(s => t < s.end); return n < 0 ? T.scenes.length - 1 : n; };
+  const show = () => {
+    render(t);
+    hud.textContent = `${sceneAt() + 1}/${SCENES.length}  ${(t / 1000).toFixed(1)}s  ${playing ? 'playing' : 'Space to play'}${T.draft ? '  DRAFT TIMING' : ''}`;
+  };
+  const seek = v => { t = Math.max(0, Math.min(T.total, v)); if (hasAudio) audio.currentTime = t / 1000; show(); };
+  const tick = now => {
+    if (!playing) return;
+    t = hasAudio ? audio.currentTime * 1000 : t + Math.max(0, now - last);
+    last = now;
+    if (t >= T.total || (hasAudio && audio.ended)) { t = T.total; playing = false; }
+    show(); requestAnimationFrame(tick);
+  };
+  const toggle = () => {
+    playing = !playing;
+    if (playing && t >= T.total) seek(0);
+    if (hasAudio) playing ? audio.play() : audio.pause();
+    last = performance.now(); show();
+    if (playing) requestAnimationFrame(tick);
+  };
+  const jump = by => seek(T.scenes[Math.max(0, Math.min(T.scenes.length - 1, sceneAt() + by))].start);
+  addEventListener('click', toggle);
+  addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    if (e.code === 'ArrowRight' || e.code === 'PageDown') jump(1);
+    if (e.code === 'ArrowLeft' || e.code === 'PageUp') jump(-1);
+  });
+  show();
+}
+/* Web fonts arrive in pieces, one per range of characters, and a piece loads only when it is first
+   needed. Load every piece the film uses, or some frames come out with text missing. The capture
+   script waits for this flag. Add any character that only draw() uses to `chars`. */
+const chars = [...new Set(stage.textContent + T.scenes.map(s => s.caption).join('') + '▌0123456789+-−%.,$')].join('');
+Promise.all([400, 500, 600, 700].flatMap(w => ['--sans', '--mono'].map(v =>
+  document.fonts.load(`${w} 32px ${getComputedStyle(root).getPropertyValue(v)}`, chars))))
+  .then(found => {
+    if (document.querySelector('link[rel=stylesheet]') && found.some(f => !f.length)) throw new Error('missing');
+  })
+  .catch(() => { hud.textContent = document.body.dataset.error ||= 'The web fonts did not load. Check the connection.'; })
+  .then(() => document.fonts.ready).then(() => { document.body.dataset.ready = '1'; });
+</script>
+</body>
+</html>
