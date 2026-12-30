@@ -72,11 +72,9 @@
    Every figure in this example is invented. */
 const SCENES = [
   { caption: false, rows: [
-      { at: 0, cls: 'kicker', html: 'Claim' },
       { at: 0.1, cls: 'big', html: 'Automatic retries make a test suite <span class="c-fail">less</span> trustworthy' },
       { at: 0.5, cls: 'sub', html: 'Example film. All figures are invented.' } ] },
   { caption: false, rows: [
-      { at: 0, cls: 'kicker', html: 'Doubt' },
       { at: 0.05, out: 0.5, slot: 'a', cls: 'big', html: 'The build is green again' },
       { at: 0.55, slot: 'a', cls: 'big', html: 'So what did we lose?' } ] },
   { panel: 'example-project', rows: [
@@ -84,7 +82,7 @@ const SCENES = [
       { at: 0.4, cls: 'c-ok', html: '188 tests   always pass' },
       { at: 0.55, cls: 'c-warn', html: ' 12 tests   pass sometimes' },
       { at: 0.7, cls: 'c-fail', html: '  3 of those 12 hide a real bug' } ] },
-  { rows: [ { at: 0, cls: 'kicker', html: 'Evidence: hidden failures per week' } ], draw: drawChart },
+  { rows: [ { at: 0, cls: 'kicker', html: 'Hidden failures per week' } ], draw: drawChart },
   { rows: [
       { at: 0, cls: 'kicker', html: 'Cost' },
       { at: 0.1, cls: 'hero c-warn', html: '+9 min' },

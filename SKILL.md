@@ -1,13 +1,13 @@
 ---
 name: study-film
-description: Turn a coding session, experiment or research result into a short narrated video in which every claim has a source. Produces a claims ledger, a script, an HTML film rendered frame by frame, captions and an MP4, in 16:9 or 9:16. Use when the user says "make a study", "make a film", "create a video from this session", "study film", "/study" or "/film".
+description: Turn the interesting part of a coding session, experiment or research result into a short narrated video, with a source for every claim. Produces a claims ledger, a script, an HTML film rendered frame by frame, captions and an MP4, in 16:9 or 9:16. Use when the user says "make a study", "make a film", "create a video from this session", "study film", "/study" or "/film".
 ---
 
 # Study film
 
-A study film makes one argument and shows the proof. The work happens in this order:
+A study film takes the part of a session where something interesting happened and tells it as a short story. The work happens in this order:
 
-1. **Argument**: find the claim and the reason to doubt it.
+1. **Story**: find the moment worth watching.
 2. **Ledger**: give every claim a source.
 3. **Script**: write what is said and what is shown.
 4. **Voice**: record it. The recording sets the timing.
@@ -36,19 +36,24 @@ my-film/
 
 In the commands below, `$SKILL` is the folder that holds this file.
 
-## 1. Find the argument
+## 1. Find the story
 
-Write these five lines before anything else:
+Read the whole session and look for the part worth watching. Good or bad does not matter. It has to be interesting to somebody who was not there:
 
-- **Claim**: what do you assert that a reasonable person could dispute?
-- **Doubt**: why would a smart viewer not believe it?
-- **Evidence**: what settles it?
-- **Cost**: what does this position give up? Every real method gives something up.
-- **Open question**: what does this still not answer?
+- **A surprise**: something behaved in a way nobody expected.
+- **A correction**: the user stopped the AI and changed its direction. Quote the user exactly as typed, if they agree to show it.
+- **A discovery**: a number, a cause or a pattern that turned up on the way.
+- **A dead end** that taught something.
+- **A result**: something that works now and did not before.
 
-If you cannot fill in the doubt, there is no film yet. A finding that nobody would dispute is a status update.
+Then write four lines:
 
-When the source is a coding session, read the conversation and look for the moments where the user corrected the AI. Those corrections are the doubt. Quote them exactly as typed, if the user agrees to show them.
+- **Start**: what was the user trying to do?
+- **Turn**: what happened that they did not expect?
+- **End**: where did it land? It may be a failure, or still open.
+- **Why watch**: what would a stranger tell a friend about it?
+
+Offer the user two or three moments from the session, one sentence each, and let them pick. If nothing stands out, say so. Do not inflate a routine session into a film.
 
 ## 2. Build the ledger
 
@@ -56,12 +61,12 @@ Write one row in `ledger.md` for each claim the film will make.
 
 - A source is a `file:line`, a query, a dataset, or a commit. A script, a handoff note or an earlier film is not a source. It only shows where somebody wrote the claim down.
 - **Reasons need sources too.** Numbers get checked because they look checkable. Reasons feel obvious and get invented. Search the script for "because", "so", "by design" and "that is why". For each one, read the code or the study that proves it from start to finish.
-- **Recompute every number that carries the argument** with separate code, not by running the first script again.
+- **Recompute every number the story depends on** with separate code, not by running the first script again.
 - **Write down the scope.** A result for one configuration, one product or one date range must say so on screen.
 - **Refresh live figures** each time the script changes. Old drafts and old recordings are snapshots.
 - If two sources disagree, find out why. Do not pick the one that suits the story.
 
-A claim without a source is cut, or it becomes the open question. Do not soften it and keep it.
+A claim without a source is cut, or the film says it is unknown. Do not soften it and keep it.
 
 ## 3. Write the script
 
@@ -72,18 +77,18 @@ Write two files with one line per scene:
 
 Never let spoken spelling reach the screen, the captions or the ledger.
 
-**Every scene carries part of the argument.** Read each line aloud and ask "so what?" If the answer is "it just happened", attach the line to a claim or cut it.
+**Every scene moves the story.** Read each line aloud and ask "so what?" If there is no answer, cut the line.
 
-- Open with the claim or its consequence. Do not open with background.
+- Open with the surprise or its consequence. Do not open with background.
 - Vary the rhythm. A script made only of fragments sounds like a machine imitating brevity.
-- Say a number once, in the scene that argues with it.
+- Say a number once, in the scene that needs it.
 - After three or four scenes of data, give the viewer a turn or a pause.
 - Interpretation is required and needs a source like any other claim. Prediction is not allowed.
-- End on what is still unknown. Do not end on a tally or a slogan.
+- End where the session ended, or on what is still unknown. Do not end on a tally or a slogan.
 
 **Write for two viewers.** The voice carries the story for somebody who does not know the field. The screen carries the proof for somebody who does. Put a plain verdict next to a technical figure, for example `n=11, too few to trust`. Do not add a glossary scene. If a term needs one, rewrite the line.
 
-**Admit what the method found, not what the operator broke.** A null result, a prediction that turned out wrong, or a finding that failed on new data makes viewers trust the method. A broken pipeline or a wrong setting only makes them doubt your other results. Fix that, add a check, and if the hazard is useful to others, show the hazard and the check. One admission per film is enough.
+**Mistakes can be the story.** Show what went wrong, how it was noticed and what changed. Do not hide it, and do not stage it. Ask the user before you show a mistake that belongs to them or their team.
 
 Get the user's approval of the wording before you spend money on voice or video.
 
@@ -145,11 +150,11 @@ Do these in order. The first one finds the expensive errors.
 
 **Against itself.**
 - Numbers, dates, names and rules are the same in every scene.
-- No scene argues against the claim. Watch the strongest scene most closely, because nobody wants to cut it.
+- No scene contradicts another. Watch the strongest scene most closely, because nobody wants to cut it.
 - A sentence about one part of a product is not phrased as a fact about the whole product.
-- The title and thumbnail sell the main argument, not a side detail.
+- The title and thumbnail show the main moment, not a side detail.
 
-**With fresh eyes.** Give the film to a person or an agent who has not seen the work. Ask what it claims, what they doubt and where they got lost. Fix readability with framing, size and pace. If a note would remove part of the argument, ask the author first.
+**With fresh eyes.** Give the film to a person or an agent who has not seen the work. Ask what happened in it, what they did not believe and where they got lost. Fix readability with framing, size and pace. If a note would remove part of the story, ask the author first.
 
 ## 7. Export
 
