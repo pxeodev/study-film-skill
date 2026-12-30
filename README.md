@@ -8,6 +8,27 @@ A Claude Code skill that turns a coding session, an experiment or a research res
   <img src="https://img.shields.io/badge/narration-any_voice-9CA3AF?style=flat-square" alt="Works with any voice">
 </p>
 
+## Sample film
+
+<table>
+<tr>
+<td width="50%">
+<a href="examples/btc-after-extreme-fear.mp4"><img src="examples/btc-after-extreme-fear.png" alt="Still from the film: 90 days after extreme fear, the median BTC move was +13.4%. Click to play."></a>
+<br>A short film testing whether extreme fear signals BTC bottoms.
+</td>
+<td width="50%">
+
+### <del>"That looks like an edge."</del>
+
+After extreme fear, BTC's typical 90-day move was +13.4%. But 11 random days match that about 1 time in 4, so the line was cut from the film.
+
+[Read the study on shumi.ai](https://shumi.ai/studies/btc-after-extreme-fear)
+
+Made with an earlier version of this workflow.
+</td>
+</tr>
+</table>
+
 ## How it works
 
 ```
