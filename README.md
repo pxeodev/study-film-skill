@@ -12,11 +12,11 @@ A Claude Code skill that makes a short narrated video from a coding session and 
 
 ### <del>"That looks like an edge."</del>
 
-After extreme fear, BTC's typical 90-day move was +13.4%. But 11 random days match that about 1 time in 4, so the line was cut from the film.
+After extreme fear, BTC's typical 90-day move was +13.4%. But 11 random days match that about 1 time in 4. A reviewer asked for history only, so the line was cut.
 
 [Read the study on shumi.ai](https://shumi.ai/studies/btc-after-extreme-fear)
 
-Made with an earlier version of this workflow.
+Film from December 20, 2026, made with an earlier version of this workflow. The study updates daily.
 </td>
 </tr>
 </table>
