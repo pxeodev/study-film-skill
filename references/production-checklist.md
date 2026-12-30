@@ -2,20 +2,20 @@
 
 Work down the list. Do not start a section until the one above it is done.
 
-## 1. Argument
+## 1. Story
 
-- [ ] The claim fits in one sentence, and a reasonable person could dispute it
-- [ ] The doubt, the evidence, the cost and the open question are written down
-- [ ] The film makes one argument
+- [ ] The user picked the moment
+- [ ] The start, the turn and the end are written down
+- [ ] A stranger would find it interesting, and you can say why in one sentence
 
 ## 2. Ledger
 
 - [ ] Every number, date and reason in the script has a row with a source you opened today
 - [ ] Every "because", "so" and "by design" has a row too
-- [ ] Every number that carries the argument was recomputed by separate code
+- [ ] Every number the story depends on was recomputed by separate code
 - [ ] Every number that applies to one setup or one date range says so
 - [ ] Live figures were pulled again after the last script change
-- [ ] Unsupported claims were cut or moved to the open question, not softened
+- [ ] Unsupported claims were cut or shown as unknown, not softened
 
 ## 3. Script
 
@@ -41,9 +41,9 @@ Work down the list. Do not start a section until the one above it is done.
 ## 6. Review
 
 - [ ] Every ledger source opened again and compared with the finished film
-- [ ] No scene contradicts another scene or the claim
-- [ ] A reviewer who has not seen the work watched it and said what they think it claims
-- [ ] No reviewer note removed part of the argument without the author's agreement
+- [ ] No scene contradicts another scene
+- [ ] A reviewer who has not seen the work watched it and said what they think happened
+- [ ] No reviewer note removed part of the story without the author's agreement
 
 ## 7. Export
 
