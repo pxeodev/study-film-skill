@@ -5,7 +5,7 @@ A Claude Code skill that makes a short narrated video from a coding session and 
 <table>
 <tr>
 <td width="50%">
-<a href="examples/btc-after-extreme-fear.mp4"><img src="examples/btc-after-extreme-fear.png" alt="Still from the film: 90 days after extreme fear, the median BTC move was +13.4%. Click to play."></a>
+<a href="https://cdn.jsdelivr.net/gh/pxeodev/study-film-skill@main/examples/btc-after-extreme-fear.mp4"><img src="examples/btc-after-extreme-fear.png" alt="Still from the film: 90 days after extreme fear, the median BTC move was +13.4%. Click to play."></a>
 <br>A short film testing whether extreme fear signals BTC bottoms.
 </td>
 <td width="50%">
